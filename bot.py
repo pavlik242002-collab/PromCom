@@ -225,7 +225,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             logger.error(f"Ошибка для модели {model}: {str(e)}")
             response_text = f"Ошибка: {str(e)}"
             continue
-
+#вскс
     histories[chat_id]["messages"].append({"role": "assistant", "content": response_text})
     await update.message.reply_text(response_text)
 

@@ -2,3 +2,4 @@ python-dotenv
 duckduckgo-search
 python-telegram-bot
 openai
+#вскс
