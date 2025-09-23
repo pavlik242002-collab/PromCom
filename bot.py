@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import json
 import logging
 from typing import Dict, List, Any
@@ -37,7 +36,7 @@ client = OpenAI(
     api_key=XAI_TOKEN,
 )
 
-# Функции для базы знаний
+# Функция для базы знаний
 def load_knowledge_base() -> List[str]:
     """Загружает базу знаний из файла."""
     try:
@@ -54,33 +53,6 @@ def load_knowledge_base() -> List[str]:
     except json.JSONDecodeError:
         logger.error("Ошибка чтения knowledge_base.json.")
         return []
-
-def add_knowledge(fact: str, facts: List[str]) -> List[str]:
-    """Добавляет новый факт в список знаний."""
-    if fact.strip() and fact not in facts:
-        facts.append(fact.strip())
-        logger.info(f"Добавлен факт: {fact}")
-    return facts
-
-def remove_knowledge(fact: str, facts: List[str]) -> List[str]:
-    """Удаляет факт из списка знаний."""
-    fact = fact.strip()
-    if fact in facts:
-        facts.remove(fact)
-        logger.info(f"Факт удалён: {fact}")
-    else:
-        logger.warning(f"Факт не найден в базе знаний: {fact}")
-    return facts
-
-def save_knowledge_base(facts: List[str]) -> None:
-    """Сохраняет базу знаний в файл."""
-    try:
-        data = {"facts": facts}
-        with open('knowledge_base.json', 'w', encoding='utf-8') as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-            logger.info(f"База знаний сохранена с {len(facts)} фактами.")
-    except Exception as e:
-        logger.error(f"Ошибка при сохранении knowledge_base.json: {str(e)}")
 
 # Инициализация базы знаний
 KNOWLEDGE_BASE = load_knowledge_base()
@@ -127,38 +99,14 @@ def web_search(query: str) -> str:
 # Обработчик команды /start
 async def send_welcome(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Обработка команды /start: приветственное сообщение."""
-    await update.message.reply_text("Привет! Я бот с Grok. Задавай вопросы или используй /learn и /forget для управления базой знаний.")
+    await update.message.reply_text("Привет! Я бот Помощник командира. Задавай свои вопросы.")
     logger.info(f"Пользователь {update.effective_user.id} запустил бота.")
 
-# Обработчик команды /learn
-async def handle_learn(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Обработка команды /learn для добавления знаний."""
-    if not context.args:
-        await update.message.reply_text("Использование: /learn <факт>. Например: /learn Земля круглая.")
-        return
-    fact = ' '.join(context.args)
-    global KNOWLEDGE_BASE
-    KNOWLEDGE_BASE = add_knowledge(fact, KNOWLEDGE_BASE)
-    save_knowledge_base(KNOWLEDGE_BASE)
-    await update.message.reply_text(f"Факт добавлен: '{fact}'.")
-    logger.info(f"Пользователь {update.effective_user.id} добавил факт: {fact}")
-
-# Обработчик команды /forget
-async def handle_forget(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Обработка команды /forget для удаления факта."""
-    if not context.args:
-        await update.message.reply_text("Использование: /forget <факт>. Например: /forget Земля круглая.")
-        return
-    fact = ' '.join(context.args)
-    global KNOWLEDGE_BASE
-    if fact in KNOWLEDGE_BASE:
-        KNOWLEDGE_BASE = remove_knowledge(fact, KNOWLEDGE_BASE)
-        save_knowledge_base(KNOWLEDGE_BASE)
-        await update.message.reply_text(f"Факт удалён: '{fact}'.")
-        logger.info(f"Пользователь {update.effective_user.id} удалил факт: {fact}")
-    else:
-        await update.message.reply_text(f"Факт '{fact}' не найден.")
-        logger.info(f"Пользователь {update.effective_user.id} пытался удалить несуществующий факт: {fact}")
+# Обработчик команды /help
+async def handle_help(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Обработка команды /help."""
+    await update.message.reply_text("Привет! Я бот Помощник командира. Задавай свои вопросы.")
+    logger.info(f"Пользователь {update.effective_user.id} запросил команду /help.")
 
 # Обработка текстовых сообщений
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -225,7 +173,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             logger.error(f"Ошибка для модели {model}: {str(e)}")
             response_text = f"Ошибка: {str(e)}"
             continue
-#всксот
+
     histories[chat_id]["messages"].append({"role": "assistant", "content": response_text})
     await update.message.reply_text(response_text)
 
@@ -243,8 +191,7 @@ def main() -> None:
     try:
         app = Application.builder().token(TELEGRAM_TOKEN).build()
         app.add_handler(CommandHandler("start", send_welcome))
-        app.add_handler(CommandHandler("learn", handle_learn))
-        app.add_handler(CommandHandler("forget", handle_forget))
+        app.add_handler(CommandHandler("help", handle_help))
         app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
         app.add_error_handler(error_handler)
         app.run_polling()
